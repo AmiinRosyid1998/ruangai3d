@@ -1,0 +1,5 @@
+src/**
+webview/**
+tsconfig.json
+**/*.test.ts
+**/*.map

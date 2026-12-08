@@ -27,7 +27,10 @@
     "build": "tsc -b && vite build && tsc -p tsconfig.server.build.json",
     "start": "node bin/ruang.js",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:extension": "vite build -c vite.webview.config.ts && esbuild extension/src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=extension/out/extension.js",
+    "typecheck:extension": "tsc -p extension/tsconfig.json",
+    "package:extension": "npm run build:extension && cd extension && vsce package --no-dependencies --out ruang-claude-code.vsix"
   },
   "dependencies": {
     "express": "^5.1.0"
@@ -40,8 +43,11 @@
     "@types/react": "^19.1.16",
     "@types/react-dom": "^19.1.9",
     "@types/three": "^0.186.0",
+    "@types/vscode": "~1.95.0",
     "@vitejs/plugin-react": "^5.0.4",
+    "@vscode/vsce": "^4.1.1",
     "concurrently": "^9.2.1",
+    "esbuild": "^0.25.12",
     "eslint": "^9.36.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
