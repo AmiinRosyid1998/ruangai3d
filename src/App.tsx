@@ -14,6 +14,7 @@ import { LOCKED_EVENT, loadAccess, type AccessStatus } from './access.ts'
 import { PROFILES_CHANGED } from './profile-lock.ts'
 import { LockScreen } from './LockScreen.tsx'
 import { API_VERSION } from './api-version.ts'
+import { CLAUDE_CODE } from './edition.ts'
 import { RefreshContext, usePolling } from './polling.ts'
 import { usePreferences } from './preferences.ts'
 import { HOME, navigation, pageFromHash, pageSlug, type Page } from './routes.ts'
@@ -80,7 +81,7 @@ function Shell({ onRefresh, access, onAccessChange }: { onRefresh: () => void; a
   return <div className={`app${page === 'Office' ? ' app-office' : ''}`}>
     {menuOpen && <div className="drawer-backdrop" onClick={closeMenu} aria-hidden="true"/>}
     <aside id="app-sidebar" className="drawer" ref={drawer} hidden={!menuOpen} aria-label="Menu">
-      <div className="drawer-head"><a className="brand" href="#/office" onClick={(event) => { event.preventDefault(); navigate(HOME) }}>RUANG<span>HERMES 3D</span></a><button type="button" className="icon-button" onClick={closeMenu} aria-label="Close menu" title="Close menu (Esc)">✕</button></div>
+      <div className="drawer-head"><a className="brand" href="#/office" onClick={(event) => { event.preventDefault(); navigate(HOME) }}>RUANG<span>{CLAUDE_CODE ? 'CLAUDE CODE' : 'HERMES 3D'}</span></a><button type="button" className="icon-button" onClick={closeMenu} aria-label="Close menu" title="Close menu (Esc)">✕</button></div>
       <nav aria-label="Main">{navigation.map((item) => <a href={`#/${pageSlug(item)}`} className={page === item ? 'active' : ''} aria-current={page === item ? 'page' : undefined} key={item} onClick={(event) => { event.preventDefault(); navigate(item) }}>{item}{item === 'Logs' && data && data.commands.failed > 0 && <span className="nav-badge" title="Failed CLI reads">{data.commands.failed}</span>}</a>)}</nav>
       <div className="sidebar-note"><span className="dot"/> READ-ONLY MODE</div>
       <small className="drawer-hint">Press M to open or close this menu</small>

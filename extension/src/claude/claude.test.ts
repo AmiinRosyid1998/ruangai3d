@@ -114,3 +114,15 @@ describe('usage', () => {
     expect(usage.tools).toEqual([{ tool: 'Bash', calls: 1 }])
   })
 })
+
+describe('card link', () => {
+  it('links a session to the Mattermost card named in its prompt and shows the card on its station', async () => {
+    const { cardPrompt } = await import('../api.ts')
+    const text = cardPrompt({ id: 'c1', title: 'Fix login timeout', body: 'Status: In Progress', workspace: '🚀 Sprint' })
+    expect(text).toBe('Please work on this task from Mattermost Boards (🚀 Sprint):\n\n# Fix login timeout\n\nStatus: In Progress\n\n(ruang-card: c1)')
+    const state = fold([prompt(text), prompt('Also add a test')])
+    expect(state.cardId).toBe('c1')
+    const data: ClaudeData = { home: '', available: true, readAt: T, live: [live('busy')], subagents: new Map(), transcripts: [{ path: '', project: 'p', sessionId: 's1', modifiedMs: 0, subagent: false, state }] }
+    expect(buildOffice(data, Date.parse(T), new Map([['c1', 'Fix login timeout']])).stations[0].currentTask).toBe('📋 Fix login timeout')
+  })
+})

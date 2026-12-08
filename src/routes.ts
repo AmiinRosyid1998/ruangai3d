@@ -1,5 +1,9 @@
-export const navigation = ['Office', 'Agents', 'Usage', 'Task Board', 'Calendar', 'Activity', 'Memory', 'Folders', 'Logs', 'Settings'] as const
-export type Page = typeof navigation[number]
+import { CLAUDE_CODE } from './edition.ts'
+
+const pages = ['Office', 'Agents', 'Usage', 'Task Board', 'Calendar', 'Activity', 'Memory', 'Folders', 'Logs', 'Settings'] as const
+export type Page = typeof pages[number]
+/** Ruang for Claude Code has no Hermes profiles, cron, folders, logs or access settings. */
+export const navigation: readonly Page[] = CLAUDE_CODE ? ['Office', 'Usage', 'Task Board', 'Activity'] : pages
 
 /** The page shown when the address names no page (or an unknown one). */
 export const HOME: Page = 'Office'

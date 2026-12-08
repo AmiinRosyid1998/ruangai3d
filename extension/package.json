@@ -12,10 +12,22 @@
   "engines": {
     "vscode": "^1.95.0"
   },
-  "categories": ["Visualization", "Other"],
-  "keywords": ["claude", "claude code", "3d", "office", "agents", "dashboard"],
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "3d",
+    "office",
+    "agents",
+    "dashboard"
+  ],
   "main": "./out/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
       {
@@ -23,7 +35,35 @@
         "title": "Open 3D Office",
         "category": "Ruang",
         "icon": "$(organization)"
+      },
+      {
+        "command": "ruang.connectMattermost",
+        "title": "Connect Mattermost Boards",
+        "category": "Ruang"
+      },
+      {
+        "command": "ruang.disconnectMattermost",
+        "title": "Disconnect Mattermost Boards",
+        "category": "Ruang"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Ruang",
+      "properties": {
+        "ruang.mattermost.url": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Address of your Mattermost server, such as `https://mattermost.example.com`. Set it with **Ruang: Connect Mattermost Boards**, which also stores your personal access token in VS Code secret storage."
+        },
+        "ruang.mattermost.boards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Boards to show on the Task Board, by title or id. Empty shows every board you are a member of."
+        }
+      }
+    }
   }
 }

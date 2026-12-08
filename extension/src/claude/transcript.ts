@@ -27,6 +27,8 @@ export interface TranscriptState {
   entrypoint?: string
   title?: string
   lastPrompt?: string
+  /** The Mattermost card this session was asked to work on (marker added by "Work on this with Claude"). */
+  cardId?: string
   model?: string
   firstAt?: string
   lastAt?: string
@@ -105,6 +107,13 @@ interface Entry {
   message?: { id?: string; model?: string; stop_reason?: string | null; content?: string | Block[]; usage?: Record<string, number> }
 }
 
+/** The marker "Work on this with Claude" puts at the end of its prompt. */
+export const CARD_MARKER = 'ruang-card:'
+
+function cardMarker(text: string): string | undefined {
+  return /ruang-card:\s*([A-Za-z0-9_-]{1,64})/.exec(text)?.[1]
+}
+
 /** Folds one transcript line into the state. Exported for tests. */
 export function applyLine(state: TranscriptState, seen: Set<string>, line: string): void {
   if (!line || SKIPPED.test(line)) return
@@ -127,6 +136,7 @@ export function applyLine(state: TranscriptState, seen: Set<string>, line: strin
       if (content.startsWith('<')) return
       state.last = { kind: 'prompt', at }
       state.lastPrompt = redact(content, 120)
+      state.cardId = cardMarker(content) ?? state.cardId
       day(state, at).messages += 1
     } else if (Array.isArray(content) && content.some((block) => block.type === 'tool_result')) {
       state.last = { kind: 'tool-result', at }
@@ -135,6 +145,7 @@ export function applyLine(state: TranscriptState, seen: Set<string>, line: strin
       if (text.startsWith('<')) return
       state.last = { kind: 'prompt', at }
       state.lastPrompt = redact(text, 120)
+      state.cardId = cardMarker(text) ?? state.cardId
       day(state, at).messages += 1
     }
     return

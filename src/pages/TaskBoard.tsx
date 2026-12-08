@@ -6,6 +6,8 @@ import type { Task, TaskBoardSnapshot, TaskDetailSnapshot } from '../types.ts'
 import { Dialog, EmptyState, PageTitle, SearchInput, SourceStatus, Unavailable } from '../ui.tsx'
 import { ProfileUnlock, RelockBar } from '../ProfileLock.tsx'
 import { agentPrivacy, useProfileLock } from '../profile-lock.ts'
+import { CLAUDE_CODE } from '../edition.ts'
+import { runHostCommand } from '../host.ts'
 
 const UNASSIGNED = '(unassigned)'
 
@@ -31,13 +33,14 @@ export function TaskDetailDialog({ task, onClose, onOpenTask }: { task: Task; on
   const status = detail?.status ?? task.status
   const links = (label: string, ids: string[]) => ids.length > 0 && <div><dt>{label}</dt><dd className="task-links">{ids.map((id) => <button type="button" key={id} className="chip chip-button" onClick={() => onOpenTask?.(id)}>{id}</button>)}</dd></div>
   return <Dialog labelledBy="task-detail-title" onClose={onClose} closeLabel={`Close details for ${task.title}`} className="task-detail">
-    <p className="eyebrow">KANBAN TASK{task.board ? ` · ${task.board.toUpperCase()} BOARD` : ''}{task.id ? ` · ${task.id}` : ''}</p>
+    <p className="eyebrow">{CLAUDE_CODE ? 'MATTERMOST CARD' : 'KANBAN TASK'}{task.board ? ` · ${task.board.toUpperCase()} BOARD` : ''}{task.id && !CLAUDE_CODE ? ` · ${task.id}` : ''}</p>
     <h2 id="task-detail-title">{detail?.title ?? task.title}</h2>
     <div className="task-meta"><span className={`badge ${statusTone(status)}`}>{status}</span><span className={`chip ${task.assignee ? '' : 'chip-muted'}`}>{detail?.assignee ?? task.assignee ?? 'unassigned'}</span>{(detail?.priority ?? task.priority) ? <span className="chip chip-priority">P{detail?.priority ?? task.priority}</span> : null}</div>
     {locked && task.assignee ? <ProfileUnlock agent={task.assignee} minutes={lock?.unlockMinutes} compact/> : <>
     {privacy === 'unlocked' && task.assignee && <RelockBar agent={task.assignee} minutes={lock?.unlockMinutes ?? 15}/>}
+    {CLAUDE_CODE && task.id && <p><button type="button" className="refresh-button" onClick={() => runHostCommand('workOnCard', task.id)} title="Copies a prompt for this card; paste it into Claude Code">🤖 Work on this with Claude</button> <button type="button" className="refresh-button" onClick={() => runHostCommand('openCard', task.id)}>Open board in Mattermost ↗</button></p>}
     {state.status === 'pending' && task.id && <p className="muted">Loading task details…</p>}
-    {failed && <p className="file-notice">{task.id ? 'Full details are not available right now (hermes kanban show could not be read). Showing the board summary.' : 'This task has no id, so only the board summary is available.'}</p>}
+    {failed && <p className="file-notice">{task.id ? CLAUDE_CODE ? 'Full details are not available right now (the card could not be read from Mattermost). Showing the board summary.' : 'Full details are not available right now (hermes kanban show could not be read). Showing the board summary.' : 'This task has no id, so only the board summary is available.'}</p>}
     {detail && <>
       <dl className="office-detail-grid task-grid">
         <Field label="Created" value={detail.createdAt ? `${formatDateTime(detail.createdAt)}${detail.createdBy ? ` by ${detail.createdBy}` : ''}` : undefined}/>
@@ -83,10 +86,11 @@ export function TaskBoard() {
   const needle = query.trim().toLowerCase()
   const visible = all.filter((task) => (assignee === 'all' || (task.assignee ?? UNASSIGNED) === assignee) && (board === 'all' || task.board === board) && (!needle || `${task.title} ${task.id ?? ''} ${task.assignee ?? ''}`.toLowerCase().includes(needle)))
   const columns = orderedStatuses(all.map((task) => task.status), true)
-  return <><PageTitle eyebrow="HERMES KANBAN" title="Task board">Live, read-only view of <code>hermes kanban list</code> across every Kanban board. Columns follow the Hermes board order; the board refreshes every 10 seconds.</PageTitle>
+  return <>{CLAUDE_CODE ? <PageTitle eyebrow="MATTERMOST BOARDS" title="Task board">Read-only view of the cards on your Mattermost boards. Each board's status becomes a column; the board refreshes every 20 seconds.</PageTitle> : <PageTitle eyebrow="HERMES KANBAN" title="Task board">Live, read-only view of <code>hermes kanban list</code> across every Kanban board. Columns follow the Hermes board order; the board refreshes every 10 seconds.</PageTitle>}
     <SourceStatus source={tasks} fetchedAt={data?.fetchedAt} request={snapshot}/><Unavailable source={tasks} request={snapshot}/>
+    {CLAUDE_CODE && tasks?.availability === 'unavailable' && <p><button type="button" className="refresh-button" onClick={() => runHostCommand('connectMattermost')}>{tasks.error?.code === 'not-connected' ? 'Connect Mattermost Boards' : 'Connect again'}</button></p>}
     {data?.failedBoards && <p className="file-notice">Could not read the {data.failedBoards.join(', ')} board{data.failedBoards.length === 1 ? '' : 's'}; showing the others.</p>}
-    {tasks?.availability === 'available' && (all.length === 0 ? <EmptyState title="No tasks">{multiBoard ? `None of the ${boards.length} Kanban boards has open tasks.` : 'Hermes returned an empty Kanban task list.'} Create one with <code>hermes kanban create</code>.</EmptyState> : <>
+    {tasks?.availability === 'available' && (all.length === 0 ? <EmptyState title="No tasks">{CLAUDE_CODE ? `Your ${boards.length === 1 ? 'board has' : `${boards.length} boards have`} no cards.` : <>{multiBoard ? `None of the ${boards.length} Kanban boards has open tasks.` : 'Hermes returned an empty Kanban task list.'} Create one with <code>hermes kanban create</code>.</>}</EmptyState> : <>
       <div className="toolbar"><SearchInput value={query} onChange={setQuery} label="Search tasks"/><label className="select-label">Assignee <select value={assignee} onChange={(event) => setAssignee(event.target.value)}><option value="all">All ({all.length})</option>{assignees.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>{multiBoard && <label className="select-label">Board <select value={board} onChange={(event) => setBoard(event.target.value)}><option value="all">All boards</option>{boards.map((item) => <option key={item.slug} value={item.slug}>{item.name}{item.current ? ' (current)' : ''}</option>)}</select></label>}<span className="toolbar-count">{visible.length} shown</span></div>
       <nav className="board-nav" aria-label="Kanban columns">
         <button type="button" className="refresh-button" onClick={() => scrollBoard(-1)} aria-label="Scroll the board left">‹</button>

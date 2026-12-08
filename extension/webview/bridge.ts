@@ -8,6 +8,7 @@ const TIMEOUT_MS = 30_000
 
 export function installBridge(): void {
   const vscode = acquireVsCodeApi()
+  ;(window as unknown as { ruangHost: unknown }).ruangHost = { run: (command: string, arg?: string) => vscode.postMessage({ type: 'command', command, arg }) }
   const pending = new Map<number, (reply: ApiReply) => void>()
   let next = 1
   window.addEventListener('message', (event: MessageEvent<ApiReply>) => {
@@ -34,3 +35,4 @@ export function installBridge(): void {
     })
   }
 }
+

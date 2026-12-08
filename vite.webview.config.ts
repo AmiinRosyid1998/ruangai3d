@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   publicDir: false,
+  define: { 'import.meta.env.VITE_RUANG_EDITION': JSON.stringify('claude-code') },
   build: {
     outDir: 'extension/media',
     emptyOutDir: true,

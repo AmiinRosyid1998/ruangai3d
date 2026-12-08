@@ -79,12 +79,13 @@ function transcriptOf(data: ClaudeData, sessionId: string): TranscriptInfo | und
 }
 
 /** One station per open Claude Code session, plus one per subagent it is running. */
-export function buildOffice(data: ClaudeData, now = Date.now()): OfficeSnapshot {
+export function buildOffice(data: ClaudeData, now = Date.now(), cards: ReadonlyMap<string, string> = new Map()): OfficeSnapshot {
   const stations: OfficeStation[] = []
   for (const live of data.live) {
     const transcript = transcriptOf(data, live.sessionId)?.state
     const helpers = runningSubagents(data.subagents.get(live.sessionId), now)
     const { state, activity } = sessionState(live, transcript, helpers.length, now)
+    const card = transcript?.cardId ? cards.get(transcript.cardId) : undefined
     const index = stations.length
     stations.push({
       id: live.sessionId,
@@ -93,7 +94,7 @@ export function buildOffice(data: ClaudeData, now = Date.now()): OfficeSnapshot 
       ...roomFor(state, index),
       seat: index + 1,
       state,
-      currentTask: transcript?.title ?? transcript?.lastPrompt ?? 'No prompt yet',
+      currentTask: card ? `📋 ${card}` : transcript?.title ?? transcript?.lastPrompt ?? 'No prompt yet',
       recentActivity: transcript?.last ? `Last step ${ago(transcript.last.at, now)}` : 'No activity yet',
       activity,
       provenance: `Claude Code session status "${live.status}" (~/.claude/sessions); last transcript step: ${transcript?.last?.kind ?? 'none'}`,
@@ -236,8 +237,8 @@ export function buildUsage(data: ClaudeData, requestedDays: number, now = Date.n
   }
 }
 
-export function buildDashboard(data: ClaudeData, now = Date.now()): DashboardSnapshot {
-  const office = buildOffice(data, now)
+export function buildDashboard(data: ClaudeData, now = Date.now(), cards: ReadonlyMap<string, string> = new Map()): DashboardSnapshot {
+  const office = buildOffice(data, now, cards)
   const activity = buildActivity(data)
   return {
     runtime: buildRuntime(data),
